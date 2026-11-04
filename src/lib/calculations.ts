@@ -274,3 +274,10 @@ export function courseGradeTrend(snapshots: AppState["snapshots"], courseId: str
     .map(snapshot => ({at:snapshot.at, grade:snapshot.grades[courseId] as number})).sort((a,b) => Date.parse(a.at)-Date.parse(b.at));
   return {records, change:records.length >= 2 ? records[records.length-1].grade-records[0].grade : null};
 }
+
+/** Current course grades only; unknown grades are counted separately, never as F. */
+export function gradeDistribution(courses:readonly Course[],policy:GpaPolicy) {
+  const counts=new Map<string,number>();let unknown=0;
+  for(const course of courses){const grade=courseGrade(course);if(grade===null||!Number.isFinite(grade)){unknown++;continue;}const letter=gradeLetter(grade,policy);counts.set(letter,(counts.get(letter)??0)+1);}
+  return {graded:courses.length-unknown,unknown,counts:Object.fromEntries(Array.from(counts).sort(([a],[b])=>a<b?-1:a>b?1:0))};
+}
