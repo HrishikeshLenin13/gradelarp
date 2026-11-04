@@ -281,3 +281,11 @@ export function gradeDistribution(courses:readonly Course[],policy:GpaPolicy) {
   for(const course of courses){const grade=courseGrade(course);if(grade===null||!Number.isFinite(grade)){unknown++;continue;}const letter=gradeLetter(grade,policy);counts.set(letter,(counts.get(letter)??0)+1);}
   return {graded:courses.length-unknown,unknown,counts:Object.fromEntries(Array.from(counts).sort(([a],[b])=>a<b?-1:a>b?1:0))};
 }
+
+/** Hypothetical credit-weighted planning; null means above the configured future GPA ceiling. */
+export function requiredFutureGpa(priorCredits:number,priorGpa:number,futureCredits:number,targetGpa:number,maxGpa=4):number|null {
+  if(![priorCredits,priorGpa,futureCredits,targetGpa,maxGpa].every(Number.isFinite)||priorCredits<0||futureCredits<=0||maxGpa<=0||priorGpa<0||priorGpa>maxGpa||targetGpa<0||targetGpa>maxGpa)throw new RangeError('Use nonnegative credits/GPAs, positive future credits and a valid GPA ceiling.');
+  if(priorCredits===0||priorGpa===targetGpa)return targetGpa;
+  const needed=targetGpa+(priorCredits/futureCredits)*(targetGpa-priorGpa);
+  return needed<=0?0:needed>maxGpa?null:needed;
+}
