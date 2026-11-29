@@ -18,7 +18,7 @@ export const workspaceShortcuts = [
   { view: "planner", label: "Assignment planner" },
 ] as const;
 export function workspaceViewFromHash(hash: string): WorkspaceView {
-  const candidate = hash.startsWith("#") ? hash.slice(1) : hash;
+  const candidate = (hash.startsWith("#") ? hash.slice(1) : hash).trim();
   return workspaceViews.find((view) => view === candidate) ?? "overview";
 }
 export function workspaceHref(view: WorkspaceView) {
