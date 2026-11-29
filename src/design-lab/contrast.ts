@@ -18,7 +18,12 @@ export function readableAccent(hex: string, theme: "dark" | "light") {
     .map((x) => parseInt(x, 16));
   let result = hex;
   const background = theme === "light" ? "#edf0f3" : "#26303b";
-  for (let i = 0; i < 30 && contrastRatio(result, background) < 5; i++) {
+  const backdrop = luminance(background);
+  const ratio = (color: string) => {
+    const value = luminance(color);
+    return (Math.max(value, backdrop) + 0.05) / (Math.min(value, backdrop) + 0.05);
+  };
+  for (let i = 0; i < 30 && ratio(result) < 5; i++) {
     values = values.map((c) =>
       theme === "light"
         ? Math.round(c * 0.86)
