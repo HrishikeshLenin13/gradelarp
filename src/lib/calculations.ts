@@ -198,8 +198,14 @@ export function assignmentChanges(
     status: string;
   }> = [];
   const bySemester = new Map<string, AppState["snapshots"][number]>();
-  for (const [index, snapshot] of snapshots.entries()) {
-    if (!Number.isFinite(Date.parse(snapshot.at))) continue;
+  // Imported backups may order captures differently from their timestamps.
+  const chronological = snapshots
+    .flatMap((snapshot, index) => {
+      const time = Date.parse(snapshot.at);
+      return Number.isFinite(time) ? [{ snapshot, time, index }] : [];
+    })
+    .sort((a, b) => a.time - b.time || a.index - b.index);
+  for (const { index, snapshot } of chronological) {
     const previous = bySemester.get(snapshot.semester);
     bySemester.set(snapshot.semester, snapshot);
     if (!previous?.assignments || !snapshot.assignments) continue;

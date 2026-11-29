@@ -201,6 +201,42 @@ describe("actual assignment snapshots", () => {
     expect(changes).toHaveLength(1);
     expect(changes[0]).toMatchObject({ before: 90, after: 100 });
   });
+  it("uses capture times for imported history instead of backup array order", () => {
+    const course = c([a("a", "test", 70)]);
+    const snapshot = (at: string, score: number, semester = "Fall 2026") => ({
+      at,
+      semester,
+      ...snapshotScores([{ ...course, assignments: [a("a", "test", score)] }]),
+    });
+    const snapshots = [
+      snapshot("2026-10-13T13:00:00Z", 90),
+      snapshot("2026-10-13T10:00:00Z", 70),
+      snapshot("2026-10-13T11:00:00Z", 40, "Spring 2026"),
+      snapshot("2026-10-13T12:00:00Z", 80),
+    ];
+    const original = structuredClone(snapshots);
+
+    expect(assignmentChanges(snapshots, [course])).toMatchObject([
+      { at: snapshots[0].at, before: 80, after: 90 },
+      { at: snapshots[3].at, before: 70, after: 80 },
+    ]);
+    expect(snapshots).toEqual(original);
+  });
+
+  it("preserves capture order for snapshots with identical timestamps", () => {
+    const course = c([a("a", "test", 80)]);
+    const snapshots = [80, 85, 90].map((score) => ({
+      at: "2026-10-13T10:00:00Z",
+      semester: "Fall 2026",
+      ...snapshotScores([{ ...course, assignments: [a("a", "test", score)] }]),
+    }));
+
+    expect(assignmentChanges(snapshots, [course])).toMatchObject([
+      { before: 85, after: 90 },
+      { before: 80, after: 85 },
+    ]);
+  });
+
   it("does not create changes from identical snapshots", () => {
     const course = c([a("a", "test", 90)]);
     const scores = snapshotScores([course]);
