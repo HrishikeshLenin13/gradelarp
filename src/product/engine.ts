@@ -74,9 +74,9 @@ export function requiredFutureGpa(
   const raw =
     (target * (credits + futureCredits) - qualityPoints) / futureCredits;
   return {
-    value: Math.max(0, raw),
-    possible: raw <= maximum + 1e-10,
-    alreadySecured: raw <= 0,
+    value: Math.max(0, Number.isFinite(raw) ? raw : 0),
+    possible: Number.isFinite(raw) && raw <= maximum + 1e-10,
+    alreadySecured: Number.isFinite(raw) && raw <= 0,
   };
 }
 export function maximumPoints(policy: GpaPolicy, level: Course["level"]) {
@@ -152,12 +152,25 @@ export function bellStatus(
     .filter((s) => s.day === now.getDay() && s.semester === semester)
     .sort((a, b) => a.start.localeCompare(b.start));
   const minute = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
-  const minutes = (s: string) =>
-    Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
-  const current = today.find(
-    (s) => minutes(s.start) <= minute && minutes(s.end) > minute,
-  );
-  const next = today.find((s) => minutes(s.start) > minute);
+  const minutes = (s: string) => {
+    if (!/^\d{2}:\d{2}$/.test(s)) return Number.NaN;
+    return Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+  };
+  const current = today.find((s) => {
+    const start = minutes(s.start);
+    const end = minutes(s.end);
+  return (
+      Number.isFinite(start) &&
+      Number.isFinite(end) &&
+      end > start &&
+      start <= minute &&
+      end > minute
+    );
+  });
+  const next = today.find((s) => {
+    const start = minutes(s.start);
+    return Number.isFinite(start) && start > minute;
+  });
   return current
     ? {
         kind: "current" as const,
