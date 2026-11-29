@@ -17,9 +17,10 @@ export const csvHeaders = [
   "due",
 ];
 export function exportCsv(courses: Course[]) {
-  return Papa.unparse({
-    fields: csvHeaders,
-    data: courses.flatMap((c) =>
+  return Papa.unparse(
+    {
+      fields: csvHeaders,
+      data: courses.flatMap((c) =>
       c.assignments.map((a) => [
         c.name,
         c.teacher,
@@ -27,8 +28,8 @@ export function exportCsv(courses: Course[]) {
         c.semester,
         c.credits,
         c.mode,
-        c.categories.find((k) => k.id === a.categoryId)?.name,
-        c.categories.find((k) => k.id === a.categoryId)?.weight,
+        c.categories.find((k) => k.id === a.categoryId)?.name ?? "",
+        c.categories.find((k) => k.id === a.categoryId)?.weight ?? "",
         a.name,
         a.earned ?? "",
         a.possible,
@@ -36,10 +37,14 @@ export function exportCsv(courses: Course[]) {
         a.due,
       ]),
     ),
-  });
+    },
+    { escapeFormulae: true },
+  );
 }
 export function parseCsv(text: string): Course[] {
-  const result = Papa.parse<Record<string, string>>(text, {
+  const normalized = text.replace(/^\uFEFF/, "").trim();
+  if (!normalized) throw new Error("CSV is empty.");
+  const result = Papa.parse<Record<string, string>>(normalized, {
     header: true,
     skipEmptyLines: "greedy",
   });
@@ -93,7 +98,16 @@ export function parseCsv(text: string): Course[] {
   return Array.from(courses.values()).map((c) => CourseSchema.parse(c));
 }
 export function parseBackup(text: string): AppState {
-  return StateSchema.parse(JSON.parse(text));
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new SyntaxError("Backup is not valid JSON.");
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Backup must be a JSON object.");
+  }
+  return StateSchema.parse(parsed);
 }
 export function download(
   name: string,
