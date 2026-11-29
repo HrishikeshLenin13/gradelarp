@@ -83,15 +83,16 @@ export function cumulativeGpa(courses: Course[], policy: GpaPolicy) {
   if (!Number.isFinite(policy.priorCredits) || policy.priorCredits < 0 || !Number.isFinite(policy.priorGpa) || policy.priorGpa < 0) return null;
   const current = gpa(courses, policy);
   const credits = (current?.credits ?? 0) + policy.priorCredits;
-  return credits
-    ? ((current?.qualityPoints ?? 0) + policy.priorCredits * policy.priorGpa) /
-        credits
-    : null;
+  if (!credits) return null;
+  const value =
+    ((current?.qualityPoints ?? 0) + policy.priorCredits * policy.priorGpa) /
+    credits;
+  return Number.isFinite(value) ? value : null;
 }
 export function averageGrade(courses: Course[]) {
   const grades = courses
     .map(courseGrade)
-    .filter((g): g is number => g !== null);
+    .filter((g): g is number => g !== null && Number.isFinite(g));
   return grades.length
     ? grades.reduce((a, b) => a + b, 0) / grades.length
     : null;
@@ -150,6 +151,8 @@ export function semesterDaysRemaining(end: string, now = new Date()): number | n
 }
 
 export function semesterProgress(start: string, end: string, now = new Date()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end))
+    return 0;
   const from = new Date(start + "T00:00:00").getTime(),
     to = new Date(end + "T23:59:59").getTime();
   if (![from, to, now.getTime()].every(Number.isFinite) || to <= from) return 0;
@@ -196,6 +199,7 @@ export function assignmentChanges(
   }> = [];
   const bySemester = new Map<string, AppState["snapshots"][number]>();
   for (const [index, snapshot] of snapshots.entries()) {
+    if (!Number.isFinite(Date.parse(snapshot.at))) continue;
     const previous = bySemester.get(snapshot.semester);
     bySemester.set(snapshot.semester, snapshot);
     if (!previous?.assignments || !snapshot.assignments) continue;
