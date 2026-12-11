@@ -23,7 +23,8 @@ export function exportCsv(courses: Course[]) {
       data: courses.flatMap((course) => {
         const categories = new Map<string, Course["categories"][number]>();
         for (const category of course.categories) {
-          if (!categories.has(category.id)) categories.set(category.id, category);
+          if (!categories.has(category.id))
+            categories.set(category.id, category);
         }
         return course.assignments.map((assignment) => {
           const category = categories.get(assignment.categoryId);
@@ -60,12 +61,18 @@ export function parseCsv(text: string): Course[] {
   if (missing.length) throw new Error(`Missing columns: ${missing.join(", ")}`);
   if (result.data.length > 10000)
     throw new Error("Import supports at most 10,000 rows.");
-  const courses = new Map<string, Course>();
+  const courses = new Map<
+    string,
+    {
+      course: Course;
+      categories: Map<string, Course["categories"][number]>;
+    }
+  >();
   result.data.forEach((r, i) => {
-    const key = `${r.course}\u0000${r.semester}`;
-    let c = courses.get(key);
-    if (!c) {
-      c = {
+    const key = JSON.stringify([r.course, r.semester]);
+    let entry = courses.get(key);
+    if (!entry) {
+      const course: Course = {
         id: uid(),
         name: r.course,
         teacher: r.teacher,
@@ -78,21 +85,28 @@ export function parseCsv(text: string): Course[] {
         categories: [],
         assignments: [],
       };
-      courses.set(key, c);
-    } else if (
-      c.teacher !== r.teacher ||
-      c.level !== r.level ||
-      c.credits !== Number(r.credits) ||
-      c.mode !== r.mode
-    )
-      throw new Error(`Row ${i + 2}: inconsistent course metadata.`);
-    let cat = c.categories.find((k) => k.name === r.category);
+      entry = { course, categories: new Map() };
+      courses.set(key, entry);
+    } else {
+      const { course } = entry;
+      if (
+        course.teacher !== r.teacher ||
+        course.level !== r.level ||
+        course.credits !== Number(r.credits) ||
+        course.mode !== r.mode
+      ) {
+        throw new Error(`Row ${i + 2}: inconsistent course metadata.`);
+      }
+    }
+    const { course, categories } = entry;
+    let cat = categories.get(r.category);
     if (!cat) {
       cat = { id: uid(), name: r.category, weight: Number(r.weight) };
-      c.categories.push(cat);
+      categories.set(r.category, cat);
+      course.categories.push(cat);
     } else if (cat.weight !== Number(r.weight))
       throw new Error(`Row ${i + 2}: inconsistent category weight.`);
-    c.assignments.push({
+    course.assignments.push({
       id: uid(),
       name: r.assignment,
       categoryId: cat.id,
@@ -102,7 +116,9 @@ export function parseCsv(text: string): Course[] {
       due: r.due,
     });
   });
-  return Array.from(courses.values()).map((c) => CourseSchema.parse(c));
+  return Array.from(courses.values(), ({ course }) =>
+    CourseSchema.parse(course),
+  );
 }
 export function parseBackup(text: string): AppState {
   let parsed: unknown;

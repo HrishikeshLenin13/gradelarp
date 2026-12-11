@@ -17,11 +17,24 @@ describe("data portability and validation", () => {
     const [course] = createDemo().courses;
     const original = course.categories[0];
     course.categories.push({ ...original, name: "duplicate" });
-    course.categories.find = () => { throw new Error("assignment should use its indexed category"); };
+    course.categories.find = () => {
+      throw new Error("assignment should use its indexed category");
+    };
     course.assignments[0].categoryId = original.id;
     const csv = exportCsv([course]);
     expect(csv).toContain(original.name);
     expect(csv).not.toContain("duplicate");
+  });
+  it("does not merge course and semester names that contain delimiters", () => {
+    const [course] = createDemo().courses;
+    const csv = exportCsv([
+      { ...course, name: "A\u0000B", semester: "C" },
+      { ...course, name: "A", semester: "B\u0000C" },
+    ]);
+    expect(parseCsv(csv).map((entry) => [entry.name, entry.semester])).toEqual([
+      ["A\u0000B", "C"],
+      ["A", "B\u0000C"],
+    ]);
   });
   it("restores complete JSON backup without losing snapshots or settings", () => {
     const state = createDemo();
