@@ -55,6 +55,8 @@ HAC support is still being tested against different district setups. Some school
 
 Academic records are saved in your browser. The server keeps the school session in memory while you're connected; it doesn't save your HAC password. Clearing browser storage removes local records, so export a backup if you need one.
 
+CSV exports contain assignment rows and category names and weights; use a JSON backup when you also need settings and snapshots.
+
 Backups contain school information. Keep them private and out of Git.
 
 ## Development

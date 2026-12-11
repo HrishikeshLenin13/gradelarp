@@ -13,6 +13,16 @@ describe("data portability and validation", () => {
       expect(courseGrade(c)).toBeCloseTo(courseGrade(original.courses[i])!);
     });
   });
+  it("indexes categories once per course instead of scanning them for each assignment", () => {
+    const [course] = createDemo().courses;
+    const original = course.categories[0];
+    course.categories.push({ ...original, name: "duplicate" });
+    course.categories.find = () => { throw new Error("assignment should use its indexed category"); };
+    course.assignments[0].categoryId = original.id;
+    const csv = exportCsv([course]);
+    expect(csv).toContain(original.name);
+    expect(csv).not.toContain("duplicate");
+  });
   it("restores complete JSON backup without losing snapshots or settings", () => {
     const state = createDemo();
     expect(parseBackup(JSON.stringify(state))).toEqual(state);

@@ -20,23 +20,30 @@ export function exportCsv(courses: Course[]) {
   return Papa.unparse(
     {
       fields: csvHeaders,
-      data: courses.flatMap((c) =>
-      c.assignments.map((a) => [
-        c.name,
-        c.teacher,
-        c.level,
-        c.semester,
-        c.credits,
-        c.mode,
-        c.categories.find((k) => k.id === a.categoryId)?.name ?? "",
-        c.categories.find((k) => k.id === a.categoryId)?.weight ?? "",
-        a.name,
-        a.earned ?? "",
-        a.possible,
-        a.status,
-        a.due,
-      ]),
-    ),
+      data: courses.flatMap((course) => {
+        const categories = new Map<string, Course["categories"][number]>();
+        for (const category of course.categories) {
+          if (!categories.has(category.id)) categories.set(category.id, category);
+        }
+        return course.assignments.map((assignment) => {
+          const category = categories.get(assignment.categoryId);
+          return [
+            course.name,
+            course.teacher,
+            course.level,
+            course.semester,
+            course.credits,
+            course.mode,
+            category?.name ?? "",
+            category?.weight ?? "",
+            assignment.name,
+            assignment.earned ?? "",
+            assignment.possible,
+            assignment.status,
+            assignment.due,
+          ];
+        });
+      }),
     },
     { escapeFormulae: true },
   );
